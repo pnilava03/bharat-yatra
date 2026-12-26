@@ -58,6 +58,13 @@ h2{font-size:28px;line-height:1.1;margin:0 0 14px;text-wrap:balance}
 .lvp h3{font:800 26px/1.1 "Baloo Da 2",sans-serif;margin:0;color:var(--navy)}
 .lvp p{margin:4px 0 0;color:var(--mute);font-size:15px}
 .lvp .mascot{margin:0}.lvp .mascot svg{width:72px;height:72px}
+.tracks{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.trk{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;border-radius:999px;border:2px solid var(--line);min-height:52px;background:var(--bg)}
+.trk b{font:800 19px/1.1 "Baloo Da 2",sans-serif}.trk small{display:block;font-size:13px;color:var(--mute)}
+.trk[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:light-dark(#fff,#0a0c2a)}.trk[aria-pressed=true] small{color:inherit;opacity:.85}
+.trk:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.trk .dot{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:linear-gradient(#FF9933 0 33%,#fff 33% 66%,#138808 66%)}
+.trk .dot.wb{background:#0aa59a}
 .btn.big{font-size:20px;padding:14px 26px}
 .ph{font:800 20px "Baloo Da 2",sans-serif;margin:4px 0 10px}
 .card small{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);margin-bottom:2px}
@@ -222,7 +229,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
     <button data-tab="badges" aria-pressed="false">Badges</button>
   </div>
   <div id="tPlay">
-    <h2>Choose your level</h2>
+    <div class="tracks" id="tracks" role="group" aria-label="Quiz type"></div>
+    <h2 id="lvH">Choose your level</h2>
     <div class="levels" id="levels"></div>
     <div id="lvPanel"></div>
     <div class="cats" id="cats"></div>
@@ -303,32 +311,46 @@ const CATS=[
 const ALL=(window.QUESTIONS||[]).map(x=>[x.c,x.q,x.o,x.f,[x.qb,x.ob],x.l,x.id]);
 const Q=ALL.filter(x=>x[5]==='beginner');
 const LEVELS=[
- {id:'beginner',n:'Beginner',d:'Open to everyone',test:10,time:20,pass:6,fifty:true,c:'#FF9933'},
- {id:'medium',n:'Medium',d:'Dates, capitals, dances, movements',test:10,time:20,pass:7,fifty:true,c:'#0aa59a'},
- {id:'hard',n:'Hard',d:'Lesser-known heroes, the Constitution',test:15,time:15,pass:12,fifty:true,c:'#8e44ad'},
- {id:'hardest',n:'Hardest',d:'The final challenge',soon:true,c:'#3f51b5'}];
-const LVB={beginner:'বিগিনার',medium:'মিডিয়াম',hard:'হার্ড',hardest:'হার্ডেস্ট'};
+ {id:'beginner',t:'india',n:'Beginner',d:'Open to everyone',test:10,time:20,pass:6,fifty:true,c:'#FF9933'},
+ {id:'medium',t:'india',n:'Medium',d:'Dates, capitals, dances, movements',test:10,time:20,pass:7,fifty:true,c:'#0aa59a'},
+ {id:'hard',t:'india',n:'Hard',d:'Lesser-known heroes, the Constitution',test:15,time:15,pass:12,fifty:true,c:'#8e44ad'},
+ {id:'hardest',t:'india',n:'Hardest',d:'The final challenge',soon:true,c:'#3f51b5'},
+ {id:'wb-beginner',t:'wb',n:'Beginner',d:'Pujo, state symbols, sweets, stars',test:10,time:20,pass:6,fifty:true,c:'#FF9933'},
+ {id:'wb-medium',t:'wb',n:'Medium',d:'Places, scientists, sports, history',test:10,time:20,pass:7,fifty:true,c:'#0aa59a'},
+ {id:'wb-hard',t:'wb',n:'Hard',d:'Old traditions and famous firsts',test:10,time:15,pass:8,fifty:true,c:'#8e44ad'},
+ {id:'wb-hardest',t:'wb',n:'Hardest',d:'Only for true Bengal experts',test:10,time:15,pass:8,fifty:false,c:'#c2185b'}];
+const TRACKS={india:{n:'All India',bn:'সারা ভারত'},wb:{n:'West Bengal',bn:'পশ্চিমবঙ্গ'}};
+const WBCATS=[
+ {id:'wbfest',c:'#FF9933',n:'Pujo & Festivals',d:'Durga Puja, Poila Baisakh, melas'},
+ {id:'wbsym',c:'#0aa59a',n:'Symbols & Nature',d:'State animal, bird, flower, rivers, hills'},
+ {id:'wbppl',c:'#3f51b5',n:'Famous Bengalis',d:'Poets, writers, scientists'},
+ {id:'wbspt',c:'#138808',n:'Cricket & Sports',d:'Cricketers, football, swimmers'},
+ {id:'wbhis',c:'#8e44ad',n:'History & Heritage',d:'Kings, palaces, old institutions'},
+ {id:'wbfood',c:'#e6407a',n:'Sweets & Crafts',d:'Mishti, sarees, terracotta'}];
+const ALLCATS=[...CATS,...WBCATS],catsOf=t=>t==='wb'?WBCATS:CATS,catOf=id=>ALLCATS.find(c=>c.id===id)||{n:id};
+const trackLevels=t=>LEVELS.filter(l=>l.t===t);
+const fullName=L=>(L.t==='wb'?'West Bengal ':'')+L.n;
+const LVB={beginner:'বিগিনার',medium:'মিডিয়াম',hard:'হার্ড',hardest:'হার্ডেস্ট','wb-beginner':'পশ্চিমবঙ্গের বিগিনার','wb-medium':'পশ্চিমবঙ্গের মিডিয়াম','wb-hard':'পশ্চিমবঙ্গের হার্ড','wb-hardest':'পশ্চিমবঙ্গের হার্ডেস্ট'};
 const lvOf=id=>LEVELS.find(l=>l.id===id)||LEVELS[0];
 const bk=(l,c)=>c==='test'?(l==='beginner'?'mix':l+':test'):(l==='beginner'?c:l+':'+c);
 const LV=[[0,'Shishya'],[150,'Vidyarthi'],[400,'Gyani'],[800,'Pandit'],[1400,'Acharya'],[2200,'Bharat Gaurav']];
 const BADGES=[
  ...CATS.map(c=>({id:c.id,n:c.n+' Star',d:'Score 8/10 or more in '+c.n})),
  {id:'mix',n:'Bharat Explorer',d:'Finish a Level Test'},
- {id:'pass-beginner',n:'Beginner Passed',d:'Pass the Beginner Level Test'},
- {id:'pass-medium',n:'Medium Passed',d:'Pass the Medium Level Test'},
- {id:'pass-hard',n:'Hard Passed',d:'Pass the Hard Level Test'},
+ ...LEVELS.filter(l=>!l.soon).map(l=>({id:'pass-'+l.id,n:(l.t==='wb'?'Bengal ':'')+l.n+' Passed',d:`Pass the ${fullName(l)} Level Test`})),
  {id:'perfect',n:'Perfect Round',d:'Answer every question in a round correctly'},
  {id:'streak',n:'On Fire',d:'Get a streak of 7'},
  {id:'chakra',n:'Chakra Complete',d:'Light all 24 spokes'}];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fresh0=()=>({xp:0,spokes:0,best:{},badges:[],unlocked:['beginner'],seen:{},wrong:{},recent:{},lvl:'beginner'});
+const fresh0=()=>({xp:0,spokes:0,best:{},badges:[],unlocked:['beginner','wb-beginner'],seen:{},wrong:{},recent:{},lvl:'beginner',track:'india',lastLvl:{}});
 let S=fresh0();
 try{const v=JSON.parse(localStorage.getItem('bharatYatra')||'null');if(v)S=Object.assign(S,v)}catch(e){}
 for(const k of ['seen','wrong','recent','best'])if(!S[k]||typeof S[k]!=='object')S[k]={};
 if(!Array.isArray(S.unlocked))S.unlocked=['beginner'];if(!S.unlocked.includes('beginner'))S.unlocked.unshift('beginner');
 if((S.best.mix||0)>=6&&!S.unlocked.includes('medium')){S.unlocked.push('medium');if(!S.badges.includes('pass-beginner'))S.badges.push('pass-beginner')}
-if(!S.unlocked.includes(S.lvl))S.lvl='beginner';
+if(!S.unlocked.includes('wb-beginner'))S.unlocked.push('wb-beginner');if(!TRACKS[S.track])S.track='india';if(!S.lastLvl||typeof S.lastLvl!=='object')S.lastLvl={};
+if(!S.unlocked.includes(S.lvl)||lvOf(S.lvl).t!==S.track)S.lvl=trackLevels(S.track)[0].id;
 const save=()=>{try{localStorage.setItem('bharatYatra',JSON.stringify(S))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -382,20 +404,27 @@ function renderHome(){homeMascot();sndIcon();
 const lockSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const CAT_IC=['M19 4l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z','M8 30V12l11-7 11 7v18H8zm7 0v-9h8v9','M10 34V4m0 2h20l-5 6 5 6H10','M6 30h26M9 30V16m7 14V16m7 14V16m7 14V16M5 16l14-9 14 9z','M19 6c5 5 5 11 0 16-5-5-5-11 0-16zm-12 10c7 0 10 4 12 10-7 0-10-4-12-10zm24 0c-7 0-10 4-12 10 7 0 10-4 12-10z','M4 30l10-16 6 8 5-6 9 14z'];
 const newLeft=l=>{const sn=new Set(S.seen[l]||[]);return ALL.filter(x=>x[5]===l&&!sn.has(x[6])).length};
+const WB_IC=['M19 6c5 5 5 11 0 16-5-5-5-11 0-16zm-12 10c7 0 10 4 12 10-7 0-10-4-12-10zm24 0c-7 0-10 4-12 10 7 0 10-4 12-10z','M8 30C8 14 18 8 30 8c0 12-6 22-22 22zM8 30l14-14','M6 9h11c2 0 2 2 2 2v20s0-2-2-2H6zM32 9H21c-2 0-2 2-2 2v20s0-2 2-2h11z','M19 5a14 14 0 1 0 .01 0zM19 12l6 4-2 7h-8l-2-7z','M6 30h26M9 30V16m7 14V16m7 14V16m7 14V16M5 16l14-9 14 9z','M5 18h28c0 8-6 13-14 13S5 26 5 18zM12 14c0-3 3-5 7-5s7 2 7 5'];
 function renderPlay(){
-  const cur=lvOf(S.lvl);
-  $('#levels').innerHTML=LEVELS.map((L,i)=>{const open=S.unlocked.includes(L.id),passed=S.badges.includes('pass-'+L.id),best=S.best[bk(L.id,'test')];
-    const st=L.soon?'Coming soon':!open?`${lockSvg} Pass ${LEVELS[i-1].n} to open`:passed?'Passed ✓':best!=null?`Best test: ${best}/${L.test}`:'Ready to play';
+  if(lvOf(S.lvl).t!==S.track)S.lvl=S.lastLvl[S.track]||trackLevels(S.track)[0].id;
+  const cur=lvOf(S.lvl),tl=trackLevels(S.track);
+  $('#tracks').innerHTML=Object.entries(TRACKS).map(([k,T])=>{const lv=trackLevels(k).filter(l=>!l.soon),pn=lv.filter(l=>S.badges.includes('pass-'+l.id)).length;
+    return `<button class="trk" data-t="${k}" aria-pressed="${k===S.track}"><span class="dot ${k}">${k==='wb'?'<svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M12 2c4 4 4 9 0 13-4-4-4-9 0-13zM3 11c5 0 8 3 9 8-5 0-8-3-9-8zm18 0c-5 0-8 3-9 8 5 0 8-3 9-8z"/></svg>':''}</span><span><b>${k==='wb'?'West Bengal special':'All India'}</b><small>${pn}/${lv.length} levels passed</small></span></button>`}).join('');
+  $('#lvH').textContent=S.track==='wb'?'West Bengal: choose your level':'All India: choose your level';
+  $('#levels').innerHTML=tl.map((L,i)=>{const open=S.unlocked.includes(L.id),passed=S.badges.includes('pass-'+L.id),best=S.best[bk(L.id,'test')];
+    const st=L.soon?'Coming soon':!open?`${lockSvg} Pass ${tl[i-1].n} to open`:passed?'Passed ✓':best!=null?`Best test: ${best}/${L.test}`:'Ready to play';
     return `<button class="lv ${L.soon?'soon':open?'':'lock'} ${L.id===cur.id?'sel':''}" data-l="${L.id}" style="--c:${L.c}" aria-pressed="${L.id===cur.id}"><span class="step">Step ${i+1}${open&&!L.soon?'':' '+lockSvg}</span><b>${L.n}</b><span class="d">${L.d}</span><span class="st2 ${passed?'ok':''}">${st}</span></button>`}).join('');
   const open=S.unlocked.includes(cur.id);
-  if(cur.soon||!open){const prev=LEVELS[LEVELS.indexOf(cur)-1];
+  if(cur.soon||!open){const prev=tl[tl.indexOf(cur)-1];
     $('#lvPanel').innerHTML=`<div class="lvp" style="--c:${cur.c}"><div class="row" style="gap:14px"><div class="mascot">${bird('sad')}</div><div><h3>${cur.n} is ${cur.soon?'coming soon':'locked'}</h3><p>${cur.soon?`Pass the Hard Level Test now, and ${cur.n} will be waiting for you soon.`:`Pass the ${prev.n} Level Test with ${prev.pass} out of ${prev.test} to open ${cur.n}.`}</p></div></div>${prev&&S.unlocked.includes(prev.id)?`<button class="btn" data-go="${prev.id}">Go to ${prev.n}</button>`:''}</div>`;
     $('#cats').innerHTML='';$('#lvRules').textContent='';return}
   const left=newLeft(cur.id),best=S.best[bk(cur.id,'test')];
-  $('#lvPanel').innerHTML=`<div class="lvp" style="--c:${cur.c}"><div><h3>${cur.n} Level Test</h3><p>${cur.test} questions from all topics · pass with ${cur.pass}/${cur.test}${best!=null?` · your best ${best}/${cur.test}`:''}</p><p>${left?`${left} new questions you have not seen yet`:'You have seen every question here. Ones you got wrong come back first.'}</p></div><button class="btn saf big" id="lvTest">Start Level Test</button></div><h3 class="ph">Practice by topic</h3>`;
-  $('#cats').innerHTML=CATS.map((c,k)=>{const b=S.best[bk(cur.id,c.id)];return `<button class="cat" data-c="${c.id}" style="--c:${c.c}"><svg class="ico" viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="${CAT_IC[k]}"/></svg><b>${c.n}</b><span>${c.d}</span><span class="best">${b!=null?'Best: '+b+'/10':'Not played yet'}</span></button>`}).join('');
-  $('#lvRules').textContent=`${cur.n}: ${cur.time} seconds a question · questions read aloud in Bengali · ${cur.fifty?'one 50:50 lifeline':'no 50:50'} · practice rounds have 10 questions and do not count for passing. Keys 1–4 also work.`;
+  $('#lvPanel').innerHTML=`<div class="lvp" style="--c:${cur.c}"><div><h3>${fullName(cur)} Level Test</h3><p>${cur.test} questions from all topics · pass with ${cur.pass}/${cur.test}${best!=null?` · your best ${best}/${cur.test}`:''}</p><p>${left?`${left} new questions you have not seen yet`:'You have seen every question here. Ones you got wrong come back first.'}</p></div><button class="btn saf big" id="lvTest">Start Level Test</button></div><h3 class="ph">Practice by topic</h3>`;
+  const ics=S.track==='wb'?WB_IC:CAT_IC;
+  $('#cats').innerHTML=catsOf(S.track).map((c,k)=>{const b=S.best[bk(cur.id,c.id)],pn=Math.min(10,ALL.filter(x=>x[5]===cur.id&&x[0]===c.id).length);return `<button class="cat" data-c="${c.id}" style="--c:${c.c}"><svg class="ico" viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="${ics[k]}"/></svg><b>${c.n}</b><span>${c.d}</span><span class="best">${pn} questions a round · ${b!=null?'Best: '+b+'/'+pn:'Not played yet'}</span></button>`}).join('');
+  $('#lvRules').textContent=`${cur.n}: ${cur.time} seconds a question · questions read aloud in Bengali · ${cur.fifty?'one 50:50 lifeline':'no 50:50'} · practice rounds do not count for passing. Keys 1–4 also work.`;
 }
+$('#tracks').addEventListener('click',e=>{const b=e.target.closest('.trk');if(!b||b.dataset.t===S.track)return;SFX.tap();S.lastLvl[S.track]=S.lvl;S.track=b.dataset.t;S.lvl=S.lastLvl[S.track]||trackLevels(S.track)[0].id;save();renderPlay()});
 $('#levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;SFX.tap();S.lvl=b.dataset.l;save();renderPlay()});
 $('#lvPanel').addEventListener('click',e=>{if(e.target.id==='lvTest'){SFX.tap();start('test')}const g=e.target.closest('[data-go]');if(g){S.lvl=g.dataset.go;save();renderPlay()}});
 function pickQs(l,n,cat){
@@ -413,9 +442,9 @@ function badgeHtml(list){return list.map(b=>`<div class="badge ${S.badges.includ
 function renderLearn(){
   const q=$('#lq').value.trim().toLowerCase(),c=$('#lc').value;
   const items=ALL.filter(x=>S.unlocked.includes(x[5])&&(c==='all'||x[0]===c)&&(!q||(x[1]+x[2][0]+x[3]).toLowerCase().includes(q)));
-  $('#learn').innerHTML=items.length?items.map(x=>`<div class="card"><small>${lvOf(x[5]).n}</small><b>${esc(x[2][0])}</b><p>${esc(x[3])}</p></div>`).join(''):'<p class="sub">No facts match that search.</p>';
+  $('#learn').innerHTML=items.length?items.map(x=>`<div class="card"><small>${fullName(lvOf(x[5]))}</small><b>${esc(x[2][0])}</b><p>${esc(x[3])}</p></div>`).join(''):'<p class="sub">No facts match that search.</p>';
 }
-$('#lc').innerHTML='<option value="all">All topics</option>'+CATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
+$('#lc').innerHTML='<option value="all">All topics</option>'+ALLCATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
 $('#lq').addEventListener('input',renderLearn);$('#lc').addEventListener('change',renderLearn);
 
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
@@ -429,7 +458,7 @@ function show(id){['home','explore','menu','game','over'].forEach(s=>$('#'+s).hi
 function start(cat,lvl){
   const L=lvOf(lvl||S.lvl),test=cat==='test';
   G={cat,lvl:L.id,test,time:L.time,res:[],log:[],qs:pickQs(L.id,test?L.test:10,test?null:cat),i:0,xp:0,right:0,streak:0,bestStreak:0,used50:!L.fifty};
-  $('#gCat').textContent=`${L.n} · ${test?'Level Test':CATS.find(c=>c.id===cat).n}`;
+  $('#gCat').textContent=`${fullName(L)} · ${test?'Level Test':catOf(cat).n}`;
   show(['game']);ask();
 }
 function ask(){
@@ -470,12 +499,12 @@ function finish(quit){
   const add=id=>{if(!S.badges.includes(id))S.badges.push(id)};
   let passed=false,nx=null;
   if(!quit){if(!G.test&&G.right>=8)add(G.cat);if(G.test)add('mix');if(G.right===G.qs.length&&G.qs.length>=10)add('perfect');
-    if(G.test){passed=G.right>=L.pass;if(passed){add('pass-'+L.id);const n2=LEVELS[LEVELS.indexOf(L)+1];if(n2&&!n2.soon&&!S.unlocked.includes(n2.id)){S.unlocked.push(n2.id);nx=n2;S.lvl=n2.id}}}}
+    if(G.test){passed=G.right>=L.pass;if(passed){add('pass-'+L.id);const tl2=trackLevels(L.t),n2=tl2[tl2.indexOf(L)+1];if(n2&&!n2.soon&&!S.unlocked.includes(n2.id)){S.unlocked.push(n2.id);nx=n2;S.lvl=n2.id}}}}
   if(G.bestStreak>=7)add('streak');if(S.spokes>=24)add('chakra');
   save();
   const fresh=BADGES.filter(b=>S.badges.includes(b.id)&&!before.includes(b.id));
-  $('#oM').innerHTML=bird(quit||(G.test?!passed:G.right<5)?'sad':'happy');$('#oT').textContent=quit?'Yatra paused':G.test?(passed?(nx?`PASSED! ${nx.n} is now open`:`PASSED ${L.n}!`):`Not passed yet: you need ${L.pass} to pass`):G.right>=8?'Shabash! Great yatra!':'Practice complete!';
-  $('#oNext').hidden=!nx;if(nx)$('#oNext').textContent=`Go to ${nx.n}`;
+  $('#oM').innerHTML=bird(quit||(G.test?!passed:G.right<5)?'sad':'happy');$('#oT').textContent=quit?'Yatra paused':G.test?(passed?(nx?`PASSED! ${fullName(nx)} is now open`:`PASSED ${fullName(L)}!`):`Not passed yet: you need ${L.pass} to pass`):G.right>=8?'Shabash! Great yatra!':'Practice complete!';
+  $('#oNext').hidden=!nx;if(nx)$('#oNext').textContent=`Go to ${fullName(nx)}`;
   $('#oS').textContent=`${G.right}/${G.qs.length}`;const nW=G.log.filter(x=>!x.ok&&x.your!==null).length,nS=G.log.filter(x=>x.your===null).length,nL=G.qs.length-G.log.length;
   $('#oTally').innerHTML=`<span class="t1">Right: ${G.right}</span><span class="t0">Wrong: ${nW}</span><span class="t2">Time up: ${nS}</span>${nL?`<span class="t2">Not played: ${nL}</span>`:''}`;
   $('#review').hidden=true;$('#oView').textContent='View answers';$('#oView').hidden=!G.log.length;$('#oShare').hidden=quit||!G.log.length;
@@ -620,18 +649,18 @@ async function drawCard(){
 }
 function cardFromResult(){
   const L=lvOf(G.lvl),n=G.qs.length,passed=G.test&&G.right>=L.pass;
-  const catN=G.test?'Level Test':CATS.find(x=>x.id===G.cat).n;
+  const catN=G.test?'Level Test':catOf(G.cat).n;
   return {color:L.c,mood:passed||G.right/n>=.6?'happy':'thinking',
-    h1:passed?'I PASSED':`I scored ${G.right}/${n}`,h2:passed?`the ${L.n} level!`:`${L.n} · ${catN}`,
+    h1:passed?'I PASSED':`I scored ${G.right}/${n}`,h2:passed?`the ${fullName(L)} level!`:`${fullName(L)} · ${catN}`,
     big:`${G.right}/${n}`,small:G.test?`Pass mark ${L.pass}/${L.test}`:'Practice round',lit:Math.round(G.right/n*24),
     pills:[`${S.xp} XP`,LV[level()][1],`${S.badges.length} badges`],cta:passed?'Can you pass it too? Try it!':'Can you beat my score?',
-    text:passed?`I passed the ${L.n} level of Bharat Yatra with ${G.right}/${n}! Can you pass it too?`:`I scored ${G.right}/${n} in Bharat Yatra (${L.n}). Can you beat me?`};
+    text:passed?`I passed the ${fullName(L)} level of Bharat Yatra with ${G.right}/${n}! Can you pass it too?`:`I scored ${G.right}/${n} in Bharat Yatra (${fullName(L)}). Can you beat me?`};
 }
 function cardFromProgress(){
-  const top=[...LEVELS].reverse().find(l=>!l.soon&&S.unlocked.includes(l.id))||LEVELS[0],passedN=LEVELS.filter(l=>S.badges.includes('pass-'+l.id)).length;
+  const top=[...trackLevels('india')].reverse().find(l=>!l.soon&&S.unlocked.includes(l.id))||LEVELS[0],wbTop=[...trackLevels('wb')].reverse().find(l=>S.unlocked.includes(l.id)),passedN=LEVELS.filter(l=>S.badges.includes('pass-'+l.id)).length;
   return {color:top.c,mood:'happy',h1:'My Bharat Yatra',h2:`Rank: ${LV[level()][1]}`,big:top.n,small:'level reached',lit:Math.min(S.spokes,24),
     pills:[`${S.xp} XP`,`${passedN} level${passedN===1?'':'s'} passed`,`${S.badges.length} badges`],cta:'Join me on the yatra!',
-    text:`I have reached the ${top.n} level in Bharat Yatra, the India quiz game! Come and play.`};
+    text:`I have reached the ${top.n} level in Bharat Yatra, the India quiz game! Come and play.`,wb:wbTop};
 }
 async function renderCard(){cardCanvas=await drawCard();$('#shImg').src=cardCanvas.toDataURL('image/png');
   const t=`${CARD.text} ${shareUrl()}`;$('#shWa').href='https://wa.me/?text='+encodeURIComponent(t)}

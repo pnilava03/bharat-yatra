@@ -4,7 +4,8 @@ A fun quiz game for children about India: freedom fighters, leaders, national sy
 
 ## Features
 - Levels: Beginner (open to all) → Medium → Hard → Hardest (coming soon). Pass a level's Level Test to open the next one (pass marks 6/10, 7/10, 12/15)
-- 192 questions: 72 Beginner, 60 Medium, 60 Hard, in 6 topics
+- 192 All-India questions: 72 Beginner, 60 Medium, 60 Hard, in 6 topics
+- West Bengal special: its own 4 levels (Beginner, Medium, Hard, Hardest; pass 6/10, 7/10, 8/10, 8/10), 120 questions on pujo and festivals, state symbols, famous Bengalis, cricket and sports, history, sweets and crafts
 - Questions don't repeat: each player only gets questions they haven't seen yet; once all are seen, ones answered wrong come back first
 - Practice by topic (10 questions) in every open level
 - Questions and options read aloud in Bengali (browser text-to-speech)
@@ -25,7 +26,7 @@ Then open http://localhost:8000
 
 ## Files
 - `index.html` - the game
-- `questions.js` - all questions. One line per question: `l` = level (beginner / medium / hard), `c` = topic, `o` = options (first one is correct), `qb`/`ob` = Bengali versions. Keep every `id` unique and never change an old id
+- `questions.js` - all questions. One line per question: `l` = level (beginner / medium / hard, or wb-beginner / wb-medium / wb-hard / wb-hardest), `c` = topic, `o` = options (first one is correct), `qb`/`ob` = Bengali versions. Keep every `id` unique and never change an old id
 - `india-map.js` - India map shapes and state information
 - `qr.js` - QR code maker for the share card (qrcode-generator, MIT licence)
 - `sw.js` - offline support (change the version name after every update)
