@@ -44,6 +44,24 @@ h2{font-size:28px;line-height:1.1;margin:0 0 14px;text-wrap:balance}
 .cat b{font-family:"Baloo Da 2";font-size:21px;line-height:1.15}
 .cat span{color:var(--mute);font-size:14px}
 .cat .best{margin-top:auto;font-size:13px;font-weight:600;color:var(--grn)}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.lv{all:unset;box-sizing:border-box;cursor:pointer;border-radius:18px;padding:14px 16px;background:color-mix(in srgb,var(--c) 15%,var(--card));border:3px solid transparent;display:flex;flex-direction:column;gap:2px;min-height:124px;transition:transform .15s}
+.lv:hover{transform:translateY(-2px)}.lv:focus-visible{outline:3px solid var(--saf);outline-offset:2px}
+.lv.sel{border-color:var(--c)}
+.lv.lock,.lv.soon{background:var(--card)}.lv.lock b,.lv.soon b{color:var(--mute)}
+.lv .step{font:800 13px "Baloo Da 2",sans-serif;color:var(--c);display:flex;align-items:center;gap:6px}
+.lv b{font:800 23px/1.1 "Baloo Da 2",sans-serif}
+.lv span.d{font-size:13px;color:var(--mute)}
+.lv .st2{margin-top:auto;font-weight:700;font-size:13px}
+.lv .st2.ok{color:var(--grn)}
+.lvp{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center;justify-content:space-between;background:var(--card);border-radius:20px;padding:18px 20px;margin-bottom:16px;border-left:8px solid var(--c)}
+.lvp h3{font:800 26px/1.1 "Baloo Da 2",sans-serif;margin:0;color:var(--navy)}
+.lvp p{margin:4px 0 0;color:var(--mute);font-size:15px}
+.lvp .mascot{margin:0}.lvp .mascot svg{width:72px;height:72px}
+.btn.big{font-size:20px;padding:14px 26px}
+.ph{font:800 20px "Baloo Da 2",sans-serif;margin:4px 0 10px}
+.card small{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);margin-bottom:2px}
+@media(max-width:800px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cat.mix{background:#06038D;color:#fff}.cat.mix span{color:#dcdcff}.cat.mix .best{color:#ffd29a}
 .ico{width:38px;height:38px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -195,9 +213,11 @@ h2{font-size:28px;line-height:1.1;margin:0 0 14px;text-wrap:balance}
     <button data-tab="badges" aria-pressed="false">Badges</button>
   </div>
   <div id="tPlay">
-    <h2>Choose your yatra</h2>
+    <h2>Choose your level</h2>
+    <div class="levels" id="levels"></div>
+    <div id="lvPanel"></div>
     <div class="cats" id="cats"></div>
-    <p class="sub" style="margin-top:16px;font-size:14px">10 questions · 20 seconds each · questions read aloud in Bengali · one 50:50 lifeline. Faster answers and streaks earn bonus XP. Keys 1–4 also work.</p>
+    <p class="sub" id="lvRules" style="margin-top:16px;font-size:14px"></p>
   </div>
   <div id="tLearn" hidden>
     <h2>Gyaan cards</h2>
@@ -231,12 +251,13 @@ h2{font-size:28px;line-height:1.1;margin:0 0 14px;text-wrap:balance}
   <p class="sub" id="oD"></p>
   <div class="tally" id="oTally"></div>
   <div id="oB" class="badges" style="max-width:520px;margin:18px auto"></div>
-  <div class="row" style="justify-content:center"><button class="btn" id="oView">View answers</button><button class="btn saf" id="oAgain">Play again</button><button class="btn ghost" id="oHome">Home</button></div>
+  <div class="row" style="justify-content:center"><button class="btn" id="oView">View answers</button><button class="btn saf" id="oNext" hidden></button><button class="btn saf" id="oAgain">Play again</button><button class="btn ghost" id="oHome">Home</button></div>
   <div id="review" hidden style="margin-top:24px"></div>
 </section>
 
 <div class="bot"></div>
 
+<script src="questions.js"></script>
 <script src="india-map.js"></script>
 <script>
 {
@@ -248,93 +269,35 @@ const CATS=[
  {id:'cul',c:'#e6407a',n:'Culture & Festivals',d:'Dance, art, music, festivals'},
  {id:'geo',c:'#138808',n:'Land & Places',d:'States, rivers, monuments'}];
 // [cat, question, [correct, wrong, wrong, wrong], fact]
-const Q=[
-['ff','Who said "Give me blood, and I will give you freedom"?',['Netaji Subhas Chandra Bose','Bhagat Singh','Bal Gangadhar Tilak','Lala Lajpat Rai'],'Netaji Subhas Chandra Bose said this while leading the Azad Hind Fauj (INA) against British rule.'],
-['ff','Who declared "Swaraj is my birthright and I shall have it"?',['Bal Gangadhar Tilak','Gopal Krishna Gokhale','Dadabhai Naoroji','Bipin Chandra Pal'],'Bal Gangadhar Tilak, called "Lokmanya", gave this famous slogan.'],
-['ff','In which year did Gandhiji lead the Dandi Salt March?',['1930','1919','1942','1920'],'The Salt March began on 12 March 1930 from Sabarmati Ashram to Dandi, protesting the British salt tax.'],
-['ff','Bhagat Singh was hanged on 23 March 1931 along with which two comrades?',['Rajguru and Sukhdev','Chandrashekhar Azad and Ashfaqullah','Khudiram and Prafulla Chaki','Batukeshwar Dutt and Bismil'],'Bhagat Singh, Rajguru and Sukhdev were hanged in Lahore jail. 23 March is remembered as Shaheed Diwas.'],
-['ff','Rani Lakshmibai fought the British in 1857 as the queen of which kingdom?',['Jhansi','Gwalior','Awadh','Kittur'],'Rani Lakshmibai of Jhansi became one of the bravest symbols of the 1857 revolt.'],
-['ff','Who is known as the "Iron Man of India"?',['Sardar Vallabhbhai Patel','Subhas Chandra Bose','Jawaharlal Nehru','Lal Bahadur Shastri'],'Sardar Patel united over 560 princely states into India after 1947. The Statue of Unity in Gujarat honours him.'],
-['ff','Khudiram Bose, one of the youngest revolutionaries, came from which present-day state?',['West Bengal','Punjab','Maharashtra','Uttar Pradesh'],'Khudiram Bose of Midnapore, Bengal was hanged in 1908 when he was just 18.'],
-['ff','Matangini Hazra, known as "Gandhi Buri", was shot while leading a march in which movement?',['Quit India Movement','Non-Cooperation Movement','Swadeshi Movement','Khilafat Movement'],'Matangini Hazra, aged 73, kept holding the Tricolour while being shot at Tamluk in 1942.'],
-['ff','Gandhiji gave the call "Do or Die" during which movement?',['Quit India Movement (1942)','Salt Satyagraha (1930)','Champaran Satyagraha (1917)','Non-Cooperation Movement (1920)'],'The Quit India Movement was launched on 8 August 1942 in Bombay.'],
-['ff','Surya Sen, called "Masterda", led which famous raid in 1930?',['Chittagong Armoury Raid','Kakori Train Action','Lahore Conspiracy','Alipore Bomb Case'],'Masterda Surya Sen and young revolutionaries captured the Chittagong armoury on 18 April 1930.'],
-['ff','Who is called the "Nightingale of India"?',['Sarojini Naidu','Lata Mangeshkar','Annie Besant','Kasturba Gandhi'],'Poet and freedom fighter Sarojini Naidu became the first woman Governor of an Indian state (United Provinces).'],
-['ff','Which sepoy fired the first shots of the 1857 revolt at Barrackpore?',['Mangal Pandey','Tantia Tope','Kunwar Singh','Bahadur Shah Zafar'],'Mangal Pandey attacked British officers at Barrackpore in March 1857, a spark for the great revolt.'],
-['pm','Who was the first Prime Minister of India?',['Jawaharlal Nehru','Sardar Vallabhbhai Patel','Dr. Rajendra Prasad','Lal Bahadur Shastri'],'Jawaharlal Nehru served as Prime Minister from 1947 until 1964 — the longest of any PM so far.'],
-['pm','Who is the current Prime Minister of India?',['Narendra Modi','Manmohan Singh','Rahul Gandhi','Amit Shah'],'Narendra Modi has been Prime Minister since 26 May 2014.'],
-['pm','Who was India\'s first woman Prime Minister?',['Indira Gandhi','Sonia Gandhi','Pratibha Patil','Sushma Swaraj'],'Indira Gandhi became Prime Minister in 1966.'],
-['pm','Which Prime Minister gave the slogan "Jai Jawan Jai Kisan"?',['Lal Bahadur Shastri','Indira Gandhi','Morarji Desai','Atal Bihari Vajpayee'],'Lal Bahadur Shastri gave this slogan in 1965 to honour soldiers and farmers.'],
-['pm','Who was the first President of India?',['Dr. Rajendra Prasad','Dr. S. Radhakrishnan','Zakir Husain','V. V. Giri'],'Dr. Rajendra Prasad became President when India became a Republic on 26 January 1950.'],
-['pm','Who is the current President of India?',['Droupadi Murmu','Ram Nath Kovind','Pratibha Patil','Pranab Mukherjee'],'Droupadi Murmu became India\'s 15th President on 25 July 2022.'],
-['pm','Which President was known as the "Missile Man of India"?',['Dr. A. P. J. Abdul Kalam','K. R. Narayanan','Pranab Mukherjee','Zakir Husain'],'Dr. Kalam led India\'s missile programme before becoming President (2002–2007).'],
-['pm','Who appoints the Prime Minister of India?',['The President','The Chief Justice','The Lok Sabha Speaker','The Vice President'],'The President appoints the leader who has majority support in the Lok Sabha.'],
-['pm','Who chaired the Drafting Committee of the Indian Constitution?',['Dr. B. R. Ambedkar','Jawaharlal Nehru','Dr. Rajendra Prasad','Maulana Azad'],'Dr. Ambedkar is called the chief architect of the Constitution. 26 November is Constitution Day.'],
-['pm','Which Prime Minister was in office during the Pokhran-II nuclear tests of 1998?',['Atal Bihari Vajpayee','P. V. Narasimha Rao','Manmohan Singh','I. K. Gujral'],'Atal Bihari Vajpayee was PM when India conducted the Pokhran-II tests in May 1998.'],
-['pm','Who was the youngest person to become Prime Minister of India?',['Rajiv Gandhi','Indira Gandhi','Narendra Modi','Chandra Shekhar'],'Rajiv Gandhi became PM in 1984 at the age of 40.'],
-['pm','Who is the current Vice President of India?',['C. P. Radhakrishnan','Jagdeep Dhankhar','Venkaiah Naidu','Om Birla'],'C. P. Radhakrishnan is India\'s Vice President. The Vice President also chairs the Rajya Sabha.'],
-['sym','How many spokes are there in the Ashoka Chakra?',['24','16','32','12'],'The Ashoka Chakra has 24 spokes. Look at the wheel on this page — every right answer lights one spoke!'],
-['sym','What colour is the Ashoka Chakra on the national flag?',['Navy blue','Black','Saffron','Green'],'The Chakra is navy blue and sits in the centre of the white band.'],
-['sym','The Ashoka Chakra on our flag is taken from which monument?',['Lion Capital of Ashoka at Sarnath','Sanchi Stupa','Qutub Minar','Konark Sun Temple'],'The Lion Capital at Sarnath, built by Emperor Ashoka, also gave India its National Emblem.'],
-['sym','Who designed the original version of the Indian national flag?',['Pingali Venkayya','Rabindranath Tagore','Bhikaiji Cama','Mahatma Gandhi'],'Pingali Venkayya from Andhra Pradesh designed the flag that became our Tiranga.'],
-['sym','What is the official width-to-length ratio of the Indian flag?',['2:3','1:2','3:5','1:1'],'The Tiranga\'s width and length are in the ratio 2:3.'],
-['sym','Who wrote India\'s national anthem "Jana Gana Mana"?',['Rabindranath Tagore','Bankim Chandra Chattopadhyay','Muhammad Iqbal','Sarojini Naidu'],'Rabindranath Tagore wrote it. The full anthem takes about 52 seconds to sing.'],
-['sym','Who wrote India\'s national song "Vande Mataram"?',['Bankim Chandra Chattopadhyay','Rabindranath Tagore','Kazi Nazrul Islam','Sri Aurobindo'],'Bankim Chandra Chattopadhyay wrote Vande Mataram; it appears in his novel Anandamath.'],
-['sym','What is India\'s national animal?',['Tiger','Lion','Elephant','Peacock'],'The Bengal tiger is the national animal. The elephant is the national heritage animal.'],
-['sym','What is India\'s national bird?',['Peacock','Sparrow','Parrot','Eagle'],'The Indian peafowl (peacock) is the national bird.'],
-['sym','What is India\'s national flower?',['Lotus','Rose','Marigold','Jasmine'],'The lotus is the national flower; mango is the national fruit and banyan the national tree.'],
-['sym','What is India\'s national aquatic animal?',['Ganges river dolphin','Blue whale','Olive ridley turtle','Mahseer fish'],'The Ganges river dolphin, almost blind, finds its way using sound.'],
-['sym','"Satyameva Jayate" written below the National Emblem is taken from which text?',['Mundaka Upanishad','Rigveda','Bhagavad Gita','Arthashastra'],'"Satyameva Jayate" means "Truth alone triumphs" and comes from the Mundaka Upanishad.'],
-['sym','How many lions are there on the Lion Capital of Sarnath?',['4 (only 3 seen from the front)','3','2','5'],'Four lions stand back to back; in the emblem\'s front view you see three.'],
-['his','On which date did India become independent?',['15 August 1947','26 January 1950','2 October 1947','26 November 1949'],'India became free at midnight on 15 August 1947.'],
-['his','On which date did India become a Republic?',['26 January 1950','15 August 1947','26 November 1949','30 January 1948'],'The Constitution came into force on 26 January 1950 — celebrated as Republic Day.'],
-['his','In which city did the Jallianwala Bagh massacre take place in 1919?',['Amritsar','Lahore','Delhi','Lucknow'],'On 13 April 1919 General Dyer\'s troops fired on a peaceful crowd. Tagore gave up his knighthood in protest.'],
-['his','Which emperor gave up war and spread Buddhism after the Kalinga war?',['Ashoka','Chandragupta Maurya','Akbar','Harshavardhana'],'Seeing the bloodshed at Kalinga, Emperor Ashoka turned to Buddhism and non-violence.'],
-['his','The ancient Nalanda university was located in which present-day state?',['Bihar','Uttar Pradesh','Odisha','West Bengal'],'Nalanda in Bihar drew students from across Asia for centuries.'],
-['his','The "Great Bath" was found at which Indus Valley city?',['Mohenjo-daro','Harappa','Lothal','Kalibangan'],'Mohenjo-daro\'s Great Bath is one of the oldest public water tanks in the world.'],
-['his','Who founded the Maratha Empire?',['Chhatrapati Shivaji Maharaj','Peshwa Baji Rao','Tipu Sultan','Rana Pratap'],'Shivaji Maharaj was crowned Chhatrapati at Raigad in 1674.'],
-['his','Which Mughal emperor built the Taj Mahal?',['Shah Jahan','Akbar','Aurangzeb','Babur'],'Shah Jahan built the Taj Mahal in Agra in memory of his wife Mumtaz Mahal.'],
-['his','In 1913, who became the first Asian to win a Nobel Prize?',['Rabindranath Tagore','C. V. Raman','Mother Teresa','Amartya Sen'],'Tagore won the Nobel Prize in Literature for Gitanjali.'],
-['his','Swami Vivekananda gave his famous "Sisters and Brothers of America" speech in which city?',['Chicago','New York','London','Boston'],'He spoke at the World\'s Parliament of Religions in 1893. His birthday, 12 January, is National Youth Day.'],
-['his','Raja Ram Mohan Roy is best known for fighting against which practice?',['Sati','Untouchability only','Child labour','Dowry only'],'Raja Ram Mohan Roy campaigned against Sati, which was banned in 1829, and founded the Brahmo Samaj.'],
-['his','In 2023, Chandrayaan-3 made India the first country to land near which part of the Moon?',['The south pole','The north pole','The far side','The equator'],'Vikram lander touched down on 23 August 2023 — now celebrated as National Space Day.'],
-['his','What was the name of India\'s first satellite, launched in 1975?',['Aryabhata','Bhaskara','Rohini','INSAT-1A'],'Aryabhata was named after the great ancient Indian mathematician and astronomer.'],
-['cul','Bharatanatyam, a classical dance form, comes from which state?',['Tamil Nadu','Kerala','Odisha','Karnataka'],'Bharatanatyam is from Tamil Nadu. Kathakali comes from Kerala and Odissi from Odisha.'],
-['cul','Kathakali, with its painted faces and huge costumes, belongs to which state?',['Kerala','Andhra Pradesh','Manipur','Assam'],'Kathakali dancers tell stories from the epics using expressions and mudras.'],
-['cul','Sattriya is a classical dance from which state?',['Assam','Manipur','Tripura','Sikkim'],'Sattriya was created by the saint Srimanta Sankardev in Assam\'s monasteries (sattras).'],
-['cul','Kolkata\'s Durga Puja was added to which UNESCO list in 2021?',['Intangible Cultural Heritage of Humanity','World Heritage Sites','Creative Cities','Memory of the World'],'UNESCO recognised Durga Puja in Kolkata as Intangible Cultural Heritage in December 2021.'],
-['cul','Pongal is the harvest festival of which state?',['Tamil Nadu','Punjab','Assam','Gujarat'],'Pongal is celebrated in Tamil Nadu; Bihu in Assam, Onam in Kerala, Baisakhi in Punjab.'],
-['cul','Bihu is the main festival of which state?',['Assam','West Bengal','Bihar','Odisha'],'Assam celebrates three Bihus; Rongali (Bohag) Bihu marks the Assamese New Year.'],
-['cul','Madhubani painting is a folk art of which state?',['Bihar','Rajasthan','Maharashtra','Gujarat'],'Madhubani (Mithila) art from Bihar uses bright colours and fine patterns.'],
-['cul','Warli painting, made with white figures on a mud background, comes from which state?',['Maharashtra','Madhya Pradesh','Jharkhand','Chhattisgarh'],'The Warli tribe of Maharashtra draw everyday life with circles, triangles and lines.'],
-['cul','Ustad Bismillah Khan was a world-famous player of which instrument?',['Shehnai','Sitar','Tabla','Sarod'],'Bismillah Khan played shehnai at the Red Fort on Independence Day 1947 and received the Bharat Ratna.'],
-['cul','Pandit Ravi Shankar made which instrument famous around the world?',['Sitar','Santoor','Flute','Veena'],'Ravi Shankar took the sitar and Indian classical music to audiences worldwide.'],
-['cul','How many languages are listed in the Eighth Schedule of the Constitution?',['22','18','28','14'],'There are 22 scheduled languages, including Bengali, Hindi, Tamil, Urdu and Santali.'],
-['cul','How many dance forms are recognised as classical by the Sangeet Natak Akademi?',['8','6','10','12'],'The eight are Bharatanatyam, Kathak, Kathakali, Kuchipudi, Odissi, Manipuri, Mohiniyattam and Sattriya.'],
-['geo','How many states does India have?',['28','29','30','26'],'India has 28 states and 8 Union Territories.'],
-['geo','Which is the largest state of India by area?',['Rajasthan','Madhya Pradesh','Maharashtra','Uttar Pradesh'],'Rajasthan is the largest state by area; Uttar Pradesh has the most people.'],
-['geo','Which is the longest river flowing in India?',['Ganga','Godavari','Brahmaputra','Yamuna'],'The Ganga flows about 2,500 km. The Godavari is the longest river of peninsular India.'],
-['geo','The Sundarbans, home of the Royal Bengal Tiger, is famous for what?',['The largest mangrove forest in the world','The highest waterfall','The biggest desert','The oldest temple'],'The Sundarbans delta, shared with Bangladesh, is a UNESCO World Heritage Site.'],
-['geo','What is the name of India\'s southernmost point?',['Indira Point','Kanyakumari','Rameswaram','Port Blair'],'Indira Point is on Great Nicobar Island. Kanyakumari is the southern tip of the mainland.'],
-['geo','The Konark Sun Temple, shaped like a giant chariot, is in which state?',['Odisha','Tamil Nadu','Gujarat','Andhra Pradesh'],'Konark\'s stone chariot has 24 carved wheels — the same number as the Chakra\'s spokes!'],
-['geo','The Ajanta and Ellora caves are in which state?',['Maharashtra','Madhya Pradesh','Karnataka','Telangana'],'These rock-cut caves near Aurangabad hold Buddhist, Hindu and Jain art.'],
-['geo','Which city is called the "City of Joy"?',['Kolkata','Mumbai','Jaipur','Hyderabad'],'Kolkata, capital of West Bengal, was also the capital of British India until 1911.'],
-['geo','Which city is known as the "Pink City"?',['Jaipur','Udaipur','Jodhpur','Bikaner'],'Jaipur was painted pink to welcome the Prince of Wales in 1876.'],
-['geo','The Statue of Unity, the tallest statue in the world, stands in which state?',['Gujarat','Maharashtra','Rajasthan','Delhi'],'The 182-metre statue of Sardar Patel stands on the Narmada river in Gujarat.']
-];
-const QB=[["কে বলেছিলেন, 'তোমরা আমাকে রক্ত দাও, আমি তোমাদের স্বাধীনতা দেব'?",["নেতাজি সুভাষচন্দ্র বসু","ভগৎ সিং","বাল গঙ্গাধর তিলক","লালা লাজপত রায়"]],["কে ঘোষণা করেছিলেন, 'স্বরাজ আমার জন্মগত অধিকার, আর আমি তা অর্জন করবই'?",["বাল গঙ্গাধর তিলক","গোপালকৃষ্ণ গোখলে","দাদাভাই নওরোজি","বিপিনচন্দ্র পাল"]],["গান্ধীজি কোন বছর ডান্ডি লবণ যাত্রা করেছিলেন?",["১৯৩০","১৯১৯","১৯৪২","১৯২০"]],["১৯৩১ সালের ২৩ মার্চ ভগৎ সিংয়ের সঙ্গে আর কোন দুই বিপ্লবীর ফাঁসি হয়েছিল?",["রাজগুরু ও সুখদেব","চন্দ্রশেখর আজাদ ও আশফাকউল্লা","ক্ষুদিরাম ও প্রফুল্ল চাকী","বটুকেশ্বর দত্ত ও বিসমিল"]],["রানি লক্ষ্মীবাঈ ১৮৫৭ সালে কোন রাজ্যের রানি হিসেবে ইংরেজদের বিরুদ্ধে লড়েছিলেন?",["ঝাঁসি","গোয়ালিয়র","অওধ","কিত্তুর"]],["'ভারতের লৌহমানব' কাকে বলা হয়?",["সর্দার বল্লভভাই প্যাটেল","সুভাষচন্দ্র বসু","জওহরলাল নেহরু","লালবাহাদুর শাস্ত্রী"]],["সবচেয়ে কম বয়সী বিপ্লবীদের একজন ক্ষুদিরাম বসু আজকের কোন রাজ্যের মানুষ ছিলেন?",["পশ্চিমবঙ্গ","পাঞ্জাব","মহারাষ্ট্র","উত্তরপ্রদেশ"]],["'গান্ধীবুড়ি' নামে পরিচিত মাতঙ্গিনী হাজরা কোন আন্দোলনে মিছিল করার সময় গুলিবিদ্ধ হন?",["ভারত ছাড়ো আন্দোলন","অসহযোগ আন্দোলন","স্বদেশি আন্দোলন","খিলাফত আন্দোলন"]],["গান্ধীজি কোন আন্দোলনের সময় 'করো অথবা মরো' ডাক দিয়েছিলেন?",["ভারত ছাড়ো আন্দোলন, ১৯৪২","লবণ সত্যাগ্রহ, ১৯৩০","চম্পারণ সত্যাগ্রহ, ১৯১৭","অসহযোগ আন্দোলন, ১৯২০"]],["'মাস্টারদা' নামে পরিচিত সূর্য সেন ১৯৩০ সালে কোন বিখ্যাত অভিযানের নেতৃত্ব দেন?",["চট্টগ্রাম অস্ত্রাগার লুণ্ঠন","কাকোরি ট্রেন অভিযান","লাহোর ষড়যন্ত্র মামলা","আলিপুর বোমা মামলা"]],["'ভারতের নাইটিঙ্গেল' কাকে বলা হয়?",["সরোজিনী নাইডু","লতা মঙ্গেশকর","অ্যানি বেসান্ত","কস্তুরবা গান্ধী"]],["১৮৫৭ সালে ব্যারাকপুরে কোন সিপাহি বিদ্রোহের প্রথম গুলি চালিয়েছিলেন?",["মঙ্গল পাণ্ডে","তাঁতিয়া টোপি","কুনওয়ার সিং","বাহাদুর শাহ জাফর"]],["ভারতের প্রথম প্রধানমন্ত্রী কে ছিলেন?",["জওহরলাল নেহরু","সর্দার বল্লভভাই প্যাটেল","ডক্টর রাজেন্দ্র প্রসাদ","লালবাহাদুর শাস্ত্রী"]],["ভারতের বর্তমান প্রধানমন্ত্রী কে?",["নরেন্দ্র মোদী","মনমোহন সিং","রাহুল গান্ধী","অমিত শাহ"]],["ভারতের প্রথম মহিলা প্রধানমন্ত্রী কে ছিলেন?",["ইন্দিরা গান্ধী","সোনিয়া গান্ধী","প্রতিভা পাতিল","সুষমা স্বরাজ"]],["কোন প্রধানমন্ত্রী 'জয় জওয়ান জয় কিষাণ' স্লোগান দিয়েছিলেন?",["লালবাহাদুর শাস্ত্রী","ইন্দিরা গান্ধী","মোরারজি দেশাই","অটলবিহারী বাজপেয়ী"]],["ভারতের প্রথম রাষ্ট্রপতি কে ছিলেন?",["ডক্টর রাজেন্দ্র প্রসাদ","ডক্টর সর্বপল্লী রাধাকৃষ্ণন","জাকির হোসেন","ভি ভি গিরি"]],["ভারতের বর্তমান রাষ্ট্রপতি কে?",["দ্রৌপদী মুর্মু","রামনাথ কোবিন্দ","প্রতিভা পাতিল","প্রণব মুখোপাধ্যায়"]],["কোন রাষ্ট্রপতিকে 'ভারতের মিসাইল ম্যান' বলা হত?",["ডক্টর এ পি জে আব্দুল কালাম","কে আর নারায়ণন","প্রণব মুখোপাধ্যায়","জাকির হোসেন"]],["ভারতের প্রধানমন্ত্রীকে কে নিয়োগ করেন?",["রাষ্ট্রপতি","প্রধান বিচারপতি","লোকসভার স্পিকার","উপরাষ্ট্রপতি"]],["ভারতের সংবিধানের খসড়া কমিটির সভাপতি কে ছিলেন?",["ডক্টর বি আর আম্বেদকর","জওহরলাল নেহরু","ডক্টর রাজেন্দ্র প্রসাদ","মৌলানা আজাদ"]],["১৯৯৮ সালে পোখরান-২ পরমাণু পরীক্ষার সময় প্রধানমন্ত্রী কে ছিলেন?",["অটলবিহারী বাজপেয়ী","পি ভি নরসিমা রাও","মনমোহন সিং","আই কে গুজরাল"]],["সবচেয়ে কম বয়সে ভারতের প্রধানমন্ত্রী কে হয়েছিলেন?",["রাজীব গান্ধী","ইন্দিরা গান্ধী","নরেন্দ্র মোদী","চন্দ্রশেখর"]],["ভারতের বর্তমান উপরাষ্ট্রপতি কে?",["সি পি রাধাকৃষ্ণন","জগদীপ ধনখড়","বেঙ্কাইয়া নাইডু","ওম বিড়লা"]],["অশোক চক্রে কটা দণ্ড বা স্পোক আছে?",["২৪","১৬","৩২","১২"]],["জাতীয় পতাকার অশোক চক্রের রং কী?",["গাঢ় নীল","কালো","গেরুয়া","সবুজ"]],["আমাদের পতাকার অশোক চক্র কোন স্থাপত্য থেকে নেওয়া?",["সারনাথের অশোক স্তম্ভের সিংহশীর্ষ","সাঁচী স্তূপ","কুতুব মিনার","কোনারকের সূর্য মন্দির"]],["ভারতের জাতীয় পতাকার প্রথম নকশা কে তৈরি করেছিলেন?",["পিঙ্গলি ভেঙ্কাইয়া","রবীন্দ্রনাথ ঠাকুর","ভিকাজি কামা","মহাত্মা গান্ধী"]],["ভারতের পতাকার প্রস্থ আর দৈর্ঘ্যের অনুপাত কত?",["২ অনুপাত ৩","১ অনুপাত ২","৩ অনুপাত ৫","১ অনুপাত ১"]],["ভারতের জাতীয় সংগীত 'জনগণমন' কে লিখেছিলেন?",["রবীন্দ্রনাথ ঠাকুর","বঙ্কিমচন্দ্র চট্টোপাধ্যায়","মহম্মদ ইকবাল","সরোজিনী নাইডু"]],["ভারতের জাতীয় গান 'বন্দে মাতরম' কে লিখেছিলেন?",["বঙ্কিমচন্দ্র চট্টোপাধ্যায়","রবীন্দ্রনাথ ঠাকুর","কাজী নজরুল ইসলাম","শ্রী অরবিন্দ"]],["ভারতের জাতীয় পশু কী?",["বাঘ","সিংহ","হাতি","ময়ূর"]],["ভারতের জাতীয় পাখি কী?",["ময়ূর","চড়াই","টিয়া","ঈগল"]],["ভারতের জাতীয় ফুল কী?",["পদ্ম","গোলাপ","গাঁদা","জুঁই"]],["ভারতের জাতীয় জলজ প্রাণী কী?",["গাঙ্গেয় শুশুক","নীল তিমি","অলিভ রিডলে কচ্ছপ","মহাশোল মাছ"]],["জাতীয় প্রতীকের নিচে লেখা 'সত্যমেব জয়তে' কোন গ্রন্থ থেকে নেওয়া?",["মুণ্ডক উপনিষদ","ঋগ্বেদ","ভগবদ্গীতা","অর্থশাস্ত্র"]],["সারনাথের অশোক স্তম্ভের মাথায় কটা সিংহ আছে?",["চারটে, সামনে থেকে তিনটে দেখা যায়","তিনটে","দুটো","পাঁচটা"]],["ভারত কোন তারিখে স্বাধীন হয়েছিল?",["১৫ আগস্ট ১৯৪৭","২৬ জানুয়ারি ১৯৫০","২ অক্টোবর ১৯৪৭","২৬ নভেম্বর ১৯৪৯"]],["ভারত কোন তারিখে প্রজাতন্ত্র হয়েছিল?",["২৬ জানুয়ারি ১৯৫০","১৫ আগস্ট ১৯৪৭","২৬ নভেম্বর ১৯৪৯","৩০ জানুয়ারি ১৯৪৮"]],["১৯১৯ সালে জালিয়ানওয়ালাবাগ হত্যাকাণ্ড কোন শহরে ঘটেছিল?",["অমৃতসর","লাহোর","দিল্লি","লখনউ"]],["কলিঙ্গ যুদ্ধের পর কোন সম্রাট যুদ্ধ ছেড়ে বৌদ্ধধর্ম প্রচার করেন?",["অশোক","চন্দ্রগুপ্ত মৌর্য","আকবর","হর্ষবর্ধন"]],["প্রাচীন নালন্দা বিশ্ববিদ্যালয় আজকের কোন রাজ্যে ছিল?",["বিহার","উত্তরপ্রদেশ","ওড়িশা","পশ্চিমবঙ্গ"]],["সিন্ধু সভ্যতার কোন শহরে 'বৃহৎ স্নানাগার' পাওয়া গেছে?",["মহেঞ্জোদারো","হরপ্পা","লোথাল","কালিবঙ্গান"]],["মারাঠা সাম্রাজ্য কে প্রতিষ্ঠা করেন?",["ছত্রপতি শিবাজি মহারাজ","পেশোয়া বাজিরাও","টিপু সুলতান","রানা প্রতাপ"]],["কোন মুঘল সম্রাট তাজমহল তৈরি করেছিলেন?",["শাহজাহান","আকবর","ঔরঙ্গজেব","বাবর"]],["১৯১৩ সালে প্রথম এশীয় হিসেবে কে নোবেল পুরস্কার পান?",["রবীন্দ্রনাথ ঠাকুর","সি ভি রমন","মাদার টেরেসা","অমর্ত্য সেন"]],["স্বামী বিবেকানন্দ তাঁর বিখ্যাত 'আমেরিকার বোন ও ভাইয়েরা' বক্তৃতা কোন শহরে দিয়েছিলেন?",["শিকাগো","নিউ ইয়র্ক","লন্ডন","বস্টন"]],["রাজা রামমোহন রায় মূলত কোন প্রথার বিরুদ্ধে লড়াইয়ের জন্য বিখ্যাত?",["সতীদাহ প্রথা","শুধু অস্পৃশ্যতা","শিশুশ্রম","শুধু পণপ্রথা"]],["২০২৩ সালে চন্দ্রযান-৩ এর সাহায্যে ভারত চাঁদের কোন অংশের কাছে নামা প্রথম দেশ হয়?",["দক্ষিণ মেরু","উত্তর মেরু","চাঁদের উল্টো দিক","চাঁদের বিষুবরেখা"]],["১৯৭৫ সালে পাঠানো ভারতের প্রথম কৃত্রিম উপগ্রহের নাম কী?",["আর্যভট্ট","ভাস্কর","রোহিণী","ইনস্যাট ওয়ান এ"]],["ধ্রুপদী নৃত্য ভরতনাট্যম কোন রাজ্যের?",["তামিলনাড়ু","কেরল","ওড়িশা","কর্ণাটক"]],["রং-করা মুখ আর বিশাল পোশাকের নাচ কথাকলি কোন রাজ্যের?",["কেরল","অন্ধ্রপ্রদেশ","মণিপুর","অসম"]],["সত্রীয়া কোন রাজ্যের ধ্রুপদী নৃত্য?",["অসম","মণিপুর","ত্রিপুরা","সিকিম"]],["২০২১ সালে কলকাতার দুর্গাপুজো ইউনেস্কোর কোন তালিকায় জায়গা পায়?",["মানবজাতির অধরা সাংস্কৃতিক ঐতিহ্য","বিশ্ব ঐতিহ্যক্ষেত্র","সৃজনশীল শহর","মেমোরি অফ দ্য ওয়ার্ল্ড"]],["পোঙ্গল কোন রাজ্যের ফসল কাটার উৎসব?",["তামিলনাড়ু","পাঞ্জাব","অসম","গুজরাট"]],["বিহু কোন রাজ্যের প্রধান উৎসব?",["অসম","পশ্চিমবঙ্গ","বিহার","ওড়িশা"]],["মধুবনী চিত্রকলা কোন রাজ্যের লোকশিল্প?",["বিহার","রাজস্থান","মহারাষ্ট্র","গুজরাট"]],["মাটি-রঙের পটভূমিতে সাদা রঙে আঁকা ওয়ারলি চিত্রকলা কোন রাজ্যের?",["মহারাষ্ট্র","মধ্যপ্রদেশ","ঝাড়খণ্ড","ছত্তিশগড়"]],["ওস্তাদ বিসমিল্লা খান কোন বাদ্যযন্ত্রের জন্য বিশ্ববিখ্যাত ছিলেন?",["সানাই","সেতার","তবলা","সরোদ"]],["পণ্ডিত রবিশঙ্কর কোন বাদ্যযন্ত্রকে সারা বিশ্বে বিখ্যাত করেছিলেন?",["সেতার","সন্তুর","বাঁশি","বীণা"]],["সংবিধানের অষ্টম তফসিলে কটা ভাষা আছে?",["২২","১৮","২৮","১৪"]],["সংগীত নাটক অকাদেমি কটা নাচকে ধ্রুপদী নৃত্য হিসেবে স্বীকৃতি দিয়েছে?",["৮","৬","১০","১২"]],["ভারতে কটা রাজ্য আছে?",["২৮","২৯","৩০","২৬"]],["আয়তনে ভারতের সবচেয়ে বড় রাজ্য কোনটা?",["রাজস্থান","মধ্যপ্রদেশ","মহারাষ্ট্র","উত্তরপ্রদেশ"]],["ভারতের মধ্যে দিয়ে বয়ে যাওয়া সবচেয়ে দীর্ঘ নদী কোনটা?",["গঙ্গা","গোদাবরী","ব্রহ্মপুত্র","যমুনা"]],["রয়্যাল বেঙ্গল টাইগারের বাসস্থান সুন্দরবন কীসের জন্য বিখ্যাত?",["পৃথিবীর বৃহত্তম ম্যানগ্রোভ অরণ্য","সবচেয়ে উঁচু জলপ্রপাত","সবচেয়ে বড় মরুভূমি","সবচেয়ে পুরনো মন্দির"]],["ভারতের সবচেয়ে দক্ষিণের বিন্দুর নাম কী?",["ইন্দিরা পয়েন্ট","কন্যাকুমারী","রামেশ্বরম","পোর্ট ব্লেয়ার"]],["বিশাল রথের আকারের কোনারক সূর্য মন্দির কোন রাজ্যে?",["ওড়িশা","তামিলনাড়ু","গুজরাট","অন্ধ্রপ্রদেশ"]],["অজন্তা আর ইলোরা গুহা কোন রাজ্যে?",["মহারাষ্ট্র","মধ্যপ্রদেশ","কর্ণাটক","তেলেঙ্গানা"]],["কোন শহরকে 'আনন্দের শহর' বা সিটি অফ জয় বলা হয়?",["কলকাতা","মুম্বই","জয়পুর","হায়দরাবাদ"]],["কোন শহরকে 'গোলাপি শহর' বলা হয়?",["জয়পুর","উদয়পুর","যোধপুর","বিকানের"]],["বিশ্বের সবচেয়ে উঁচু মূর্তি স্ট্যাচু অফ ইউনিটি কোন রাজ্যে আছে?",["গুজরাট","মহারাষ্ট্র","রাজস্থান","দিল্লি"]]];
-Q.forEach((x,i)=>x.push(QB[i]));
+const ALL=(window.QUESTIONS||[]).map(x=>[x.c,x.q,x.o,x.f,[x.qb,x.ob],x.l,x.id]);
+const Q=ALL.filter(x=>x[5]==='beginner');
+const LEVELS=[
+ {id:'beginner',n:'Beginner',d:'Open to everyone',test:10,time:20,pass:6,fifty:true,c:'#FF9933'},
+ {id:'medium',n:'Medium',d:'Dates, capitals, dances, movements',test:10,time:20,pass:7,fifty:true,c:'#0aa59a'},
+ {id:'hard',n:'Hard',d:'Lesser-known heroes, the Constitution',test:15,time:15,pass:12,fifty:true,c:'#8e44ad'},
+ {id:'hardest',n:'Hardest',d:'The final challenge',soon:true,c:'#3f51b5'}];
+const LVB={beginner:'বিগিনার',medium:'মিডিয়াম',hard:'হার্ড',hardest:'হার্ডেস্ট'};
+const lvOf=id=>LEVELS.find(l=>l.id===id)||LEVELS[0];
+const bk=(l,c)=>c==='test'?(l==='beginner'?'mix':l+':test'):(l==='beginner'?c:l+':'+c);
 const LV=[[0,'Shishya'],[150,'Vidyarthi'],[400,'Gyani'],[800,'Pandit'],[1400,'Acharya'],[2200,'Bharat Gaurav']];
 const BADGES=[
  ...CATS.map(c=>({id:c.id,n:c.n+' Star',d:'Score 8/10 or more in '+c.n})),
- {id:'mix',n:'Bharat Explorer',d:'Finish a Mixed Yatra'},
- {id:'perfect',n:'Perfect Ten',d:'Answer all 10 correctly'},
+ {id:'mix',n:'Bharat Explorer',d:'Finish a Level Test'},
+ {id:'pass-beginner',n:'Beginner Passed',d:'Pass the Beginner Level Test'},
+ {id:'pass-medium',n:'Medium Passed',d:'Pass the Medium Level Test'},
+ {id:'pass-hard',n:'Hard Passed',d:'Pass the Hard Level Test'},
+ {id:'perfect',n:'Perfect Round',d:'Answer every question in a round correctly'},
  {id:'streak',n:'On Fire',d:'Get a streak of 7'},
  {id:'chakra',n:'Chakra Complete',d:'Light all 24 spokes'}];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={xp:0,spokes:0,best:{},badges:[]};
+const fresh0=()=>({xp:0,spokes:0,best:{},badges:[],unlocked:['beginner'],seen:{},wrong:{},recent:{},lvl:'beginner'});
+let S=fresh0();
 try{const v=JSON.parse(localStorage.getItem('bharatYatra')||'null');if(v)S=Object.assign(S,v)}catch(e){}
+for(const k of ['seen','wrong','recent','best'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+if(!Array.isArray(S.unlocked))S.unlocked=['beginner'];if(!S.unlocked.includes('beginner'))S.unlocked.unshift('beginner');
+if((S.best.mix||0)>=6&&!S.unlocked.includes('medium')){S.unlocked.push('medium');if(!S.badges.includes('pass-beginner'))S.badges.push('pass-beginner')}
+if(!S.unlocked.includes(S.lvl))S.lvl='beginner';
 const save=()=>{try{localStorage.setItem('bharatYatra',JSON.stringify(S))}catch(e){}};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -376,20 +339,50 @@ function drawWheel(){
 function level(){let i=0;while(i+1<LV.length&&S.xp>=LV[i+1][0])i++;return i}
 function renderHome(){homeMascot();sndIcon();
   $('#sXp').textContent=S.xp;$('#sSp').textContent=Math.min(S.spokes,24)+'/24';$('#sBd').textContent=S.badges.length;
-  const i=level(),nx=LV[i+1];$('#lvName').textContent=`Level ${i+1} · ${LV[i][1]}`;
+  const i=level(),nx=LV[i+1];$('#lvName').textContent=`Rank ${i+1} · ${LV[i][1]}`;
   $('#lvBar').style.width=nx?((S.xp-LV[i][0])/(nx[0]-LV[i][0])*100)+'%':'100%';
   $('#lvNext').textContent=nx?`${nx[0]-S.xp} XP to ${nx[1]}`:'Highest level reached!';
   const ic=['M19 4l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z','M8 30V12l11-7 11 7v18H8zm7 0v-9h8v9','M10 34V4m0 2h20l-5 6 5 6H10','M6 30h26M9 30V16m7 14V16m7 14V16m7 14V16M5 16l14-9 14 9z','M19 6c5 5 5 11 0 16-5-5-5-11 0-16zm-12 10c7 0 10 4 12 10-7 0-10-4-12-10zm24 0c-7 0-10 4-12 10 7 0 10-4 12-10z','M4 30l10-16 6 8 5-6 9 14z'];
-  $('#cats').innerHTML=`<button class="cat mix" data-c="mix" style="--c:#06038D"><svg class="ico" viewBox="0 0 38 38" fill="none" stroke="#FF9933" stroke-width="2.5"><circle cx="19" cy="19" r="14"/><circle cx="19" cy="19" r="3" fill="#FF9933"/></svg><b>Mixed Yatra</b><span>A bit of everything</span><span class="best">${S.best.mix!=null?'Best: '+S.best.mix+'/10':'Start here'}</span></button>`+
-   CATS.map((c,k)=>`<button class="cat" data-c="${c.id}" style="--c:${c.c}"><svg class="ico" viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="${ic[k]}"/></svg><b>${c.n}</b><span>${c.d}</span><span class="best">${S.best[c.id]!=null?'Best: '+S.best[c.id]+'/10':'Not played yet'}</span></button>`).join('');
+  renderPlay();
   $('#badges').innerHTML=badgeHtml(BADGES);
   drawWheel();
+}
+
+const lockSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const CAT_IC=['M19 4l3 7h7l-6 5 2 8-6-5-6 5 2-8-6-5h7z','M8 30V12l11-7 11 7v18H8zm7 0v-9h8v9','M10 34V4m0 2h20l-5 6 5 6H10','M6 30h26M9 30V16m7 14V16m7 14V16m7 14V16M5 16l14-9 14 9z','M19 6c5 5 5 11 0 16-5-5-5-11 0-16zm-12 10c7 0 10 4 12 10-7 0-10-4-12-10zm24 0c-7 0-10 4-12 10 7 0 10-4 12-10z','M4 30l10-16 6 8 5-6 9 14z'];
+const newLeft=l=>{const sn=new Set(S.seen[l]||[]);return ALL.filter(x=>x[5]===l&&!sn.has(x[6])).length};
+function renderPlay(){
+  const cur=lvOf(S.lvl);
+  $('#levels').innerHTML=LEVELS.map((L,i)=>{const open=S.unlocked.includes(L.id),passed=S.badges.includes('pass-'+L.id),best=S.best[bk(L.id,'test')];
+    const st=L.soon?'Coming soon':!open?`${lockSvg} Pass ${LEVELS[i-1].n} to open`:passed?'Passed ✓':best!=null?`Best test: ${best}/${L.test}`:'Ready to play';
+    return `<button class="lv ${L.soon?'soon':open?'':'lock'} ${L.id===cur.id?'sel':''}" data-l="${L.id}" style="--c:${L.c}" aria-pressed="${L.id===cur.id}"><span class="step">Step ${i+1}${open&&!L.soon?'':' '+lockSvg}</span><b>${L.n}</b><span class="d">${L.d}</span><span class="st2 ${passed?'ok':''}">${st}</span></button>`}).join('');
+  const open=S.unlocked.includes(cur.id);
+  if(cur.soon||!open){const prev=LEVELS[LEVELS.indexOf(cur)-1];
+    $('#lvPanel').innerHTML=`<div class="lvp" style="--c:${cur.c}"><div class="row" style="gap:14px"><div class="mascot">${bird('sad')}</div><div><h3>${cur.n} is ${cur.soon?'coming soon':'locked'}</h3><p>${cur.soon?`Pass the Hard Level Test now, and ${cur.n} will be waiting for you soon.`:`Pass the ${prev.n} Level Test with ${prev.pass} out of ${prev.test} to open ${cur.n}.`}</p></div></div>${prev&&S.unlocked.includes(prev.id)?`<button class="btn" data-go="${prev.id}">Go to ${prev.n}</button>`:''}</div>`;
+    $('#cats').innerHTML='';$('#lvRules').textContent='';return}
+  const left=newLeft(cur.id),best=S.best[bk(cur.id,'test')];
+  $('#lvPanel').innerHTML=`<div class="lvp" style="--c:${cur.c}"><div><h3>${cur.n} Level Test</h3><p>${cur.test} questions from all topics · pass with ${cur.pass}/${cur.test}${best!=null?` · your best ${best}/${cur.test}`:''}</p><p>${left?`${left} new questions you have not seen yet`:'You have seen every question here. Ones you got wrong come back first.'}</p></div><button class="btn saf big" id="lvTest">Start Level Test</button></div><h3 class="ph">Practice by topic</h3>`;
+  $('#cats').innerHTML=CATS.map((c,k)=>{const b=S.best[bk(cur.id,c.id)];return `<button class="cat" data-c="${c.id}" style="--c:${c.c}"><svg class="ico" viewBox="0 0 38 38" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="${CAT_IC[k]}"/></svg><b>${c.n}</b><span>${c.d}</span><span class="best">${b!=null?'Best: '+b+'/10':'Not played yet'}</span></button>`}).join('');
+  $('#lvRules').textContent=`${cur.n}: ${cur.time} seconds a question · questions read aloud in Bengali · ${cur.fifty?'one 50:50 lifeline':'no 50:50'} · practice rounds have 10 questions and do not count for passing. Keys 1–4 also work.`;
+}
+$('#levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(!b)return;SFX.tap();S.lvl=b.dataset.l;save();renderPlay()});
+$('#lvPanel').addEventListener('click',e=>{if(e.target.id==='lvTest'){SFX.tap();start('test')}const g=e.target.closest('[data-go]');if(g){S.lvl=g.dataset.go;save();renderPlay()}});
+function pickQs(l,n,cat){
+  const pool=ALL.filter(x=>x[5]===l&&(!cat||x[0]===cat));
+  const seen=new Set(S.seen[l]||[]),recent=new Set((S.recent[l]||[]).flat()),wrong=new Set(S.wrong[l]||[]);
+  const take=[],used=new Set();
+  const balanced=list=>{const by={};shuffle(list).forEach(x=>(by[x[0]]=by[x[0]]||[]).push(x));const keys=shuffle(Object.keys(by)),out=[];let more=true;while(more){more=false;for(const k of keys){const v=by[k].shift();if(v){out.push(v);more=true}}}return out};
+  const add=list=>{for(const x of list){if(take.length>=n)break;if(!used.has(x[6])){used.add(x[6]);take.push(x)}}};
+  add(balanced(pool.filter(x=>!seen.has(x[6]))));
+  if(take.length<n){const old=pool.filter(x=>seen.has(x[6])&&!recent.has(x[6]));add(shuffle(old.filter(x=>wrong.has(x[6]))));add(balanced(old.filter(x=>!wrong.has(x[6]))))}
+  if(take.length<n)add(shuffle(pool));
+  return shuffle(take);
 }
 function badgeHtml(list){return list.map(b=>`<div class="badge ${S.badges.includes(b.id)?'on':''}"><svg viewBox="0 0 40 40" width="40" height="40"><circle cx="20" cy="20" r="17" fill="${S.badges.includes(b.id)?'#FF9933':'none'}" stroke="var(--navy)" stroke-width="3"/><path d="M20 9l3 7h7l-6 4 2 8-6-5-6 5 2-8-6-4h7z" fill="var(--navy)"/></svg><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div>`).join('')}
 function renderLearn(){
   const q=$('#lq').value.trim().toLowerCase(),c=$('#lc').value;
-  const items=Q.filter(x=>(c==='all'||x[0]===c)&&(!q||(x[1]+x[2][0]+x[3]).toLowerCase().includes(q)));
-  $('#learn').innerHTML=items.length?items.map(x=>`<div class="card"><b>${esc(x[2][0])}</b><p>${esc(x[3])}</p></div>`).join(''):'<p class="sub">No facts match that search.</p>';
+  const items=ALL.filter(x=>S.unlocked.includes(x[5])&&(c==='all'||x[0]===c)&&(!q||(x[1]+x[2][0]+x[3]).toLowerCase().includes(q)));
+  $('#learn').innerHTML=items.length?items.map(x=>`<div class="card"><small>${lvOf(x[5]).n}</small><b>${esc(x[2][0])}</b><p>${esc(x[3])}</p></div>`).join(''):'<p class="sub">No facts match that search.</p>';
 }
 $('#lc').innerHTML='<option value="all">All topics</option>'+CATS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
 $('#lq').addEventListener('input',renderLearn);$('#lc').addEventListener('change',renderLearn);
@@ -402,28 +395,29 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 let G=null,timerId=null;
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b){SFX.tap();start(b.dataset.c)}});
 function show(id){['home','explore','menu','game','over'].forEach(s=>$('#'+s).hidden=!id.includes(s));window.scrollTo(0,0)}
-function start(cat){
-  const pool=cat==='mix'?Q:Q.filter(x=>x[0]===cat);
-  G={cat,res:[],log:[],qs:shuffle(pool).slice(0,10),i:0,xp:0,right:0,streak:0,bestStreak:0,used50:false};
-  $('#gCat').textContent=cat==='mix'?'Mixed Yatra':CATS.find(c=>c.id===cat).n;
+function start(cat,lvl){
+  const L=lvOf(lvl||S.lvl),test=cat==='test';
+  G={cat,lvl:L.id,test,time:L.time,res:[],log:[],qs:pickQs(L.id,test?L.test:10,test?null:cat),i:0,xp:0,right:0,streak:0,bestStreak:0,used50:!L.fifty};
+  $('#gCat').textContent=`${L.n} · ${test?'Level Test':CATS.find(c=>c.id===cat).n}`;
   show(['game']);ask();
 }
 function ask(){
-  const q=G.qs[G.i];G.ans=null;G.opts=shuffle(q[2]);G.t0=performance.now();
+  const q=G.qs[G.i];G.ans=null;G.opts=shuffle(q[2]);G.t0=performance.now();{const sl=S.seen[G.lvl]=S.seen[G.lvl]||[];if(!sl.includes(q[6])){sl.push(q[6]);save()}}
   clearTimeout(G.auto);clearInterval(G.cd);$('#gNo').textContent=`Q ${G.i+1}/${G.qs.length}`;$('#gSc').textContent=G.right;$('#gXp').textContent=G.xp;
   $('#gQ').textContent=q[1];drawTrack();G.tick=6;
   $('#gOpts').innerHTML=G.opts.map((o,k)=>`<button class="opt" data-k="${k}"><kbd style="--k:${['#FF9933','#0aa59a','#8e44ad','#138808'][k]}">${k+1}</kbd><span>${esc(o)}</span></button>`).join('');
   $('#gFact').style.display='none';$('#gNext').disabled=true;$('#gNext').textContent='Next';readQ();$('#g50').disabled=G.used50;
   $('#gOpts').querySelector('.opt').focus({preventScroll:true});
   clearInterval(timerId);const bar=$('#gT');
-  timerId=setInterval(()=>{const left=Math.max(0,20-(performance.now()-G.t0)/1000);bar.style.width=(left/20*100)+'%';bar.style.background=left<6?'var(--bad)':'var(--grn)';if(left<G.tick-1&&left>0&&left<5.5){G.tick=Math.ceil(left);SFX.tick()}if(left<=0)pick(-1)},100);
+  timerId=setInterval(()=>{const left=Math.max(0,G.time-(performance.now()-G.t0)/1000);bar.style.width=(left/G.time*100)+'%';bar.style.background=left<6?'var(--bad)':'var(--grn)';if(left<G.tick-1&&left>0&&left<5.5){G.tick=Math.ceil(left);SFX.tick()}if(left<=0)pick(-1)},100);
 }
 function pick(k){
   if(G.ans!==null)return;clearInterval(timerId);
   const q=G.qs[G.i],ci=G.opts.indexOf(q[2][0]),ok=k===ci;G.ans=k;
   const bs=$('#gOpts').querySelectorAll('.opt');bs.forEach(b=>b.disabled=true);bs[ci].classList.add('ok','pop');
   let head;
-  if(ok){const left=Math.max(0,20-(performance.now()-G.t0)/1000);G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);G.right++;
+  {const wl=S.wrong[G.lvl]=S.wrong[G.lvl]||[],ix=wl.indexOf(q[6]);if(ok){if(ix>=0)wl.splice(ix,1)}else if(ix<0)wl.push(q[6])}
+  if(ok){const left=Math.max(0,G.time-(performance.now()-G.t0)/1000);G.streak++;G.bestStreak=Math.max(G.bestStreak,G.streak);G.right++;
     const gain=10+Math.round(left/2)+(G.streak>=3?5:0);G.xp+=gain;S.spokes++;G.res[G.i]=1;head=`${pickOne(CHEER)} +${gain} XP${G.streak>=3?' · streak '+G.streak:''}`;SFX.ok();const r=bs[ci].getBoundingClientRect();confetti(G.streak>=3?60:30,r.left+r.width/2,r.top);floatXp('+'+gain,bs[ci])}
   else{if(k>=0){bs[k].classList.add('bad');anim(bs[k],'shake')}G.streak=0;G.res[G.i]=0;head=k<0?'Time up! Here is the answer:':pickOne(OOPS);SFX.bad()}
   $('#gSc').textContent=G.right;$('#gXp').textContent=G.xp;G.log.push({q,your:k>=0?G.opts[k]:null,ok});sayResult(q,k,ok);
@@ -441,24 +435,29 @@ $('#gQuit').addEventListener('click',()=>{clearInterval(timerId);clearInterval(G
 document.addEventListener('keydown',e=>{if($('#game').hidden||!G)return;if(/^[1-4]$/.test(e.key)&&G.ans===null)pick(+e.key-1);});
 function finish(quit){
   clearInterval(timerId);clearInterval(G.cd);try{speechSynthesis.cancel()}catch(e){}const before=S.badges.slice();
-  S.xp+=G.xp;if(!quit){S.best[G.cat]=Math.max(S.best[G.cat]||0,G.right)}
+  S.xp+=G.xp;const L=lvOf(G.lvl),key=bk(G.lvl,G.cat);if(!quit){S.best[key]=Math.max(S.best[key]||0,G.right);const rc=S.recent[G.lvl]=S.recent[G.lvl]||[];rc.push(G.qs.map(x=>x[6]));while(rc.length>2)rc.shift()}
   const add=id=>{if(!S.badges.includes(id))S.badges.push(id)};
-  if(!quit){if(G.cat!=='mix'&&G.right>=8)add(G.cat);if(G.cat==='mix')add('mix');if(G.right===10)add('perfect')}
+  let passed=false,nx=null;
+  if(!quit){if(!G.test&&G.right>=8)add(G.cat);if(G.test)add('mix');if(G.right===G.qs.length&&G.qs.length>=10)add('perfect');
+    if(G.test){passed=G.right>=L.pass;if(passed){add('pass-'+L.id);const n2=LEVELS[LEVELS.indexOf(L)+1];if(n2&&!n2.soon&&!S.unlocked.includes(n2.id)){S.unlocked.push(n2.id);nx=n2;S.lvl=n2.id}}}}
   if(G.bestStreak>=7)add('streak');if(S.spokes>=24)add('chakra');
   save();
   const fresh=BADGES.filter(b=>S.badges.includes(b.id)&&!before.includes(b.id));
-  $('#oM').innerHTML=bird(quit||G.right<5?'sad':'happy');$('#oT').textContent=quit?'Yatra paused':G.right>=8?'Shabash! Great yatra!':'Yatra complete!';
+  $('#oM').innerHTML=bird(quit||(G.test?!passed:G.right<5)?'sad':'happy');$('#oT').textContent=quit?'Yatra paused':G.test?(passed?(nx?`PASSED! ${nx.n} is now open`:`PASSED ${L.n}!`):`Not passed yet: you need ${L.pass} to pass`):G.right>=8?'Shabash! Great yatra!':'Practice complete!';
+  $('#oNext').hidden=!nx;if(nx)$('#oNext').textContent=`Go to ${nx.n}`;
   $('#oS').textContent=`${G.right}/${G.qs.length}`;const nW=G.log.filter(x=>!x.ok&&x.your!==null).length,nS=G.log.filter(x=>x.your===null).length,nL=G.qs.length-G.log.length;
   $('#oTally').innerHTML=`<span class="t1">Right: ${G.right}</span><span class="t0">Wrong: ${nW}</span><span class="t2">Time up: ${nS}</span>${nL?`<span class="t2">Not played: ${nL}</span>`:''}`;
   $('#review').hidden=true;$('#oView').textContent='View answers';$('#oView').hidden=!G.log.length;
-  say(`তোমার স্কোর ${bnN(G.qs.length)}-এর মধ্যে ${bnN(G.right)}। ঠিক ${bnN(G.right)}টা, ভুল ${bnN(nW)}টা${nS?`, সময় শেষ হয়েছে ${bnN(nS)}টায়`:''}।`,`You scored ${G.right} out of ${G.qs.length}.`);
-  $('#oD').textContent=`+${G.xp} XP earned · best streak ${G.bestStreak}${fresh.length?' · new badge unlocked!':''}`;
+  const bnPass=quit||!G.test?'':passed?(nx?` অভিনন্দন! তুমি পাস করেছ। ${LVB[nx.id]} লেভেল খুলে গেছে।`:' অভিনন্দন! তুমি পাস করেছ।'):` পাস করতে ${bnN(L.pass)}টা ঠিক উত্তর লাগবে। আবার চেষ্টা করো, নতুন প্রশ্ন আসবে।`;
+  say(`তোমার স্কোর ${bnN(G.qs.length)}-এর মধ্যে ${bnN(G.right)}। ঠিক ${bnN(G.right)}টা, ভুল ${bnN(nW)}টা${nS?`, সময় শেষ হয়েছে ${bnN(nS)}টায়`:''}।${bnPass}`,`You scored ${G.right} out of ${G.qs.length}.${G.test&&!quit?(passed?' You passed!':` You need ${L.pass} to pass.`):''}`);
+  $('#oD').textContent=`${G.test?`Pass mark ${L.pass}/${L.test} · `:''}+${G.xp} XP earned · best streak ${G.bestStreak}${fresh.length?' · new badge unlocked!':''}`;
   $('#oB').innerHTML=badgeHtml(fresh);
-  show(['over']);if(!quit&&G.right>=8){SFX.win();confetti(160)}else if(!quit)SFX.win();$('#oT').insertAdjacentHTML('beforebegin','');
+  show(['over']);if(!quit&&(passed||(!G.test&&G.right>=8))){SFX.win();confetti(nx?240:160)}else if(!quit)SFX.win();$('#oT').insertAdjacentHTML('beforebegin','');
 }
-$('#oAgain').addEventListener('click',()=>start(G.cat));
+$('#oAgain').addEventListener('click',()=>start(G.cat,G.lvl));
+$('#oNext').addEventListener('click',()=>{renderHome();show(['home','explore','menu']);setTimeout(()=>$('#menu').scrollIntoView({behavior:calm?'auto':'smooth'}),50)});
 $('#oHome').addEventListener('click',()=>{renderHome();show(['home','explore','menu'])});
-$('#reset').addEventListener('click',e=>{if(e.target.dataset.sure){S={xp:0,spokes:0,best:{},badges:[]};save();renderHome();$('#rsMsg').textContent='Progress cleared.';e.target.textContent='Reset progress';delete e.target.dataset.sure}else{e.target.dataset.sure=1;e.target.textContent='Tap again to confirm'}});
+$('#reset').addEventListener('click',e=>{if(e.target.dataset.sure){S=fresh0();save();renderHome();$('#rsMsg').textContent='Progress cleared.';e.target.textContent='Reset progress';delete e.target.dataset.sure}else{e.target.dataset.sure=1;e.target.textContent='Tap again to confirm'}});
 renderHome();
 
 const M=window.INDIA||[];const imap=$('#imap'),info=$('#info');let F=null;
@@ -568,7 +567,7 @@ function renderReview(){
   $('#review').innerHTML=`<h2 style="text-align:center">Your answers</h2>${rows}<div class="row" style="justify-content:center;margin-top:8px"><button class="btn saf" id="rvAgain">Play again</button></div>`;
 }
 $('#oView').addEventListener('click',()=>{const r=$('#review');if(r.hidden){renderReview();r.hidden=false;$('#oView').textContent='Hide answers';r.scrollIntoView({behavior:calm?'auto':'smooth'})}else{r.hidden=true;$('#oView').textContent='View answers'}});
-$('#review').addEventListener('click',e=>{if(e.target.id==='rvAgain')start(G.cat)});
+$('#review').addEventListener('click',e=>{if(e.target.id==='rvAgain')start(G.cat,G.lvl)});
 
 let dp=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('#install').hidden=false});
 $('#install').addEventListener('click',async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('#install').hidden=true});
