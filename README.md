@@ -14,6 +14,7 @@ A fun quiz game for children about India: freedom fighters, leaders, national sy
 - Mayur the peacock mascot, sounds, confetti and a train progress track
 - Interactive India map: 28 states and 8 union territories with names; hover or tap to hear the name, capital and what it is famous for in Bengali
 - "Find the state" map game
+- Share cards for WhatsApp status: after every round (each level, test or practice) and a progress card in Badges, with the game link and a QR code
 - Works offline after the first visit (PWA)
 
 ## Run locally
@@ -26,6 +27,7 @@ Then open http://localhost:8000
 - `index.html` - the game
 - `questions.js` - all questions. One line per question: `l` = level (beginner / medium / hard), `c` = topic, `o` = options (first one is correct), `qb`/`ob` = Bengali versions. Keep every `id` unique and never change an old id
 - `india-map.js` - India map shapes and state information
+- `qr.js` - QR code maker for the share card (qrcode-generator, MIT licence)
 - `sw.js` - offline support (change the version name after every update)
 - `manifest.webmanifest`, `icon-192.png`, `icon-512.png` - phone install
 
